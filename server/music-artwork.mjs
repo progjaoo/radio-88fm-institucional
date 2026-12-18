@@ -248,7 +248,25 @@ function retryAfterMs(value, now) {
 
 const defaultEnabled = () => !['false', '0', 'off'].includes(String(process.env.MUSIC_ARTWORK_ENABLED || '').toLowerCase());
 
-export function createArtworkResolver({ fetcher = fetch, now = Date.now, enabled = defaultEnabled } = {}) {
+function providerArtwork(rows) {
+  const first = Array.isArray(rows) ? rows[0] : null;
+  if (!first || typeof first.trackName !== 'string' || typeof first.artistName !== 'string') return null;
+  const urls = getArtworkVariants(first.artworkUrl100);
+  if (!urls) return null;
+  return { source: 'itunes', ...urls, trackName: first.trackName.slice(0, 200),
+    artistName: first.artistName.slice(0, 200), albumName: typeof first.collectionName === 'string' ? first.collectionName.slice(0, 200) : '' };
+}
+
+function providerSearchTerms(track) {
+  const raw = `${track.title} - ${track.artist}`;
+  const title = removeBroadcastTitleLabel(track.title).replace(/\s*[\[(](?:19|20)\d{2}[\])]\s*$/, '').trim();
+  const base = normalizeBaseTitle(title);
+  const fallback = base ? `${base} ${track.artist}` : raw;
+  return [raw, fallback].filter((term, index, all) => all.indexOf(term) === index);
+}
+
+export function createArtworkResolver({ fetcher = fetch, now = Date.now, enabled = defaultEnabled,
+  strategy = process.env.MUSIC_ARTWORK_STRATEGY === 'strict' ? 'strict' : 'provider-first' } = {}) {
   let currentTrack = null;
   let currentUntil = 0;
   let metadataFlight = null;
@@ -305,22 +323,23 @@ export function createArtworkResolver({ fetcher = fetch, now = Date.now, enabled
     if (flights.has(track.trackKey)) return flights.get(track.trackKey);
     if (now() < blockedUntil) return { status: 'unavailable', trackKey: track.trackKey, artwork: null };
 
-    if (!windowStart || now() - windowStart >= 60_000) {
-      windowStart = now();
-      calls = 0;
-    }
-    if (calls >= REQUESTS_PER_MINUTE) {
-      const result = { status: 'unavailable', trackKey: track.trackKey, artwork: null };
-      remember(track.trackKey, result, ERROR_CACHE_MS);
-      return result;
-    }
-    calls += 1;
-
     const job = (async () => {
-      const params = new URLSearchParams({ term: artworkSearchTerm(track), entity: 'song', media: 'music', country: 'BR', limit: '10' });
-      const data = await json(`${ITUNES_URL}?${params.toString()}`);
-      if (!Array.isArray(data?.results)) throw new Error('Unexpected iTunes response');
-      const artwork = selectArtwork(data.results, track);
+      const terms = strategy === 'strict' ? [artworkSearchTerm(track)] : providerSearchTerms(track);
+      let artwork = null;
+      for (const term of terms) {
+        if (now() < blockedUntil) throw new Error('Provider backoff');
+        if (!windowStart || now() - windowStart >= 60_000) { windowStart = now(); calls = 0; }
+        if (calls >= REQUESTS_PER_MINUTE) throw new Error('Provider budget exhausted');
+        calls += 1;
+        const params = new URLSearchParams(strategy === 'strict'
+          ? { term, entity: 'song', media: 'music', country: 'BR', limit: '10' }
+          : { term, media: 'music', limit: '1' });
+        const data = await json(`${ITUNES_URL}?${params.toString()}`);
+        if (!Array.isArray(data?.results)) throw new Error('Unexpected iTunes response');
+        artwork = strategy === 'strict' ? selectArtwork(data.results, track) : providerArtwork(data.results);
+        // Match the native player's first-result policy. Never skip to another identity.
+        if (data.results.length || artwork) break;
+      }
       const result = { status: artwork ? 'matched' : 'not_found', trackKey: track.trackKey, artwork };
       remember(track.trackKey, result, artwork ? MATCH_CACHE_MS : MISS_CACHE_MS);
       return result;
