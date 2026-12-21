@@ -9,13 +9,26 @@
   "database": "radio88_team_preview",
   "migrations": 43,
   "designer": "otiagolac@gmail.com",
-  "designerAccess": "inactive nominal account prepared in API Preview; invitation pending",
+  "designerAccess": "nominal inactive account provisioned; invitation and Vercel access pending",
   "productionChanges": false,
   "workers": {
-    "email": "bounded authenticated POST; scheduling pending",
-    "retention": "bounded authenticated GET, 90 days; scheduling pending",
+    "email": "manual finite invocation verified, processed=0; no schedule",
+    "retention": "manual finite invocation verified, deletedCount=0, retentionDays=90; no schedule",
     "permanentPolling": false
   },
   "calendar": "disabled; no official Calendar credentials",
-  "feedPublication": "disabled until Preview-only deployment hook exists"
+  "feedPublication": "disabled until Preview-only deployment hook exists",
+  "apiPreview": "https://radio88-equipe-api.vercel.app",
+  "panelPreview": "https://radio88-equipe-painel.vercel.app",
+  "apiDeployment": "dpl_BdhQZxu1ToFd5Q5L3b8yc7AHSSef",
+  "panelDeployment": "dpl_5iM3bn5Fufsf3raFcdUVLAHFFZZu",
+  "qa": {
+    "apiTargetedTestsPassed": 20,
+    "panelTestsPassed": 409,
+    "panelTestsFailed": 42,
+    "institutionalLocalBuild": "passed with SSR warnings; hosted release pending"
+  },
+  "storage": "blocked: inherited Preview R2 credentials return 401; no writes performed",
+  "publicProgrammingStatus": 503,
+  "releaseStatus": "partial; not approved for Designer handoff"
 }
