@@ -21,15 +21,17 @@ for (const path of ['/api/listener-account/login', '/api/listener-account/promot
   });
 }
 test('normalizes only the exact Vercel catch-all path parameter and restores the incoming URL', async () => {
-  const original = '/api/listener-account/sweepstakes?path=sweepstakes&page=2';
-  const req = { url: original, method: 'GET' }, res = {};
-  const route = createListenerAccountRouter({ legacy: async request => {
-    assert.equal(request, req);
-    assert.equal(request.url, '/api/listener-account/sweepstakes?page=2');
-    return 'normalized';
-  }, account88: () => assert.fail('Wrong handler') });
-  assert.equal(await route(req, res), 'normalized');
-  assert.equal(req.url, original);
+  for (const key of ['path','...path']) {
+    const original = `/api/listener-account/sweepstakes?${encodeURIComponent(key)}=sweepstakes&page=2`;
+    const req = { url: original, method: 'GET' }, res = {};
+    const route = createListenerAccountRouter({ legacy: async request => {
+      assert.equal(request, req);
+      assert.equal(request.url, '/api/listener-account/sweepstakes?page=2');
+      return 'normalized';
+    }, account88: () => assert.fail('Wrong handler') });
+    assert.equal(await route(req, res), 'normalized');
+    assert.equal(req.url, original);
+  }
 });
 test('does not normalize a mismatched or duplicated catch-all parameter', async () => {
   for (const path of ['/api/listener-account/sweepstakes?path=other', '/api/listener-account/sweepstakes?path=sweepstakes&path=sweepstakes']) {

@@ -8,10 +8,10 @@ export function createListenerAccountRouter({ account88 = account88Handler, lega
     try {
       const url = new URL(incomingUrl, 'http://localhost');
       const prefix = '/api/listener-account/';
-      const routeParam = url.searchParams.getAll('path');
       const expectedRouteParam = url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : '';
-      if (expectedRouteParam && routeParam.length === 1 && routeParam[0] === expectedRouteParam) {
-        url.searchParams.delete('path');
+      const routeParams = ['...path','path'].flatMap(key => url.searchParams.getAll(key).map(value => ({ key, value })));
+      if (expectedRouteParam && routeParams.length === 1 && routeParams[0].value === expectedRouteParam) {
+        url.searchParams.delete(routeParams[0].key);
         normalizedUrl = url.pathname + (url.searchParams.size ? `?${url.searchParams.toString()}` : '');
       }
     } catch {
