@@ -20,12 +20,14 @@ export function createListenerAccountRouter({ account88 = account88Handler, lega
     if (process.env.TEAM_PREVIEW_ENABLED === 'true') {
       const url = new URL(incomingUrl, 'http://localhost');
       const queryKeys = [...url.searchParams.keys()];
+      const routeSuffix = url.pathname.startsWith('/api/listener-account/') ? url.pathname.slice('/api/listener-account/'.length) : '';
+      const routeParamCandidates = [...url.searchParams.entries()].filter(([key, value]) => !['page','pageSize','state'].includes(key) && value === routeSuffix);
       res.setHeader('X-Preview-Route-Kind', url.pathname.includes('[') ? 'template' : url.pathname.endsWith('/sweepstakes') ? 'catalog' : 'other');
       res.setHeader('X-Preview-Url-Form', /^https?:\/\//.test(incomingUrl) ? 'absolute' : 'relative');
       res.setHeader('X-Preview-Canonical-Path', url.pathname + url.search === incomingUrl ? 'true' : 'false');
       res.setHeader('X-Preview-Query-Count', String(queryKeys.length));
-      res.setHeader('X-Preview-Query-Shape', queryKeys.slice(0,8).map(key => key === '' ? 'empty-name' : ['page','pageSize','state','path'].includes(key) ? key : 'other-name').join(','));
-      res.setHeader('X-Preview-Route-Param-Match', normalizedUrl === incomingUrl ? 'false' : 'true');
+      res.setHeader('X-Preview-Query-Shape', queryKeys.slice(0,8).map(key => key === '' ? 'empty-name' : ['page','pageSize','state','path'].includes(key) ? key : /^[A-Za-z0-9_.-]{1,64}$/.test(key) ? key : key.includes('[') || key.includes(']') ? 'bracketed-name' : 'punctuated-name').join(','));
+      res.setHeader('X-Preview-Route-Param-Match', routeParamCandidates.length === 1 ? 'true' : 'false');
     }
     // Preserve the original URL and request: each handler validates its own
     // request stream; remove only Vercel's exact, self-consistent catch-all path parameter.
