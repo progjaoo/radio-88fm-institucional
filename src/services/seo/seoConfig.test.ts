@@ -21,6 +21,8 @@ describe("route SEO configuration", () => {
       "/ouvir",
       "/assistir",
       "/privacidade",
+      "/promocoes",
+      "/sorteios",
       "/feed",
     ];
     expect(paths).toEqual([
@@ -39,6 +41,8 @@ describe("route SEO configuration", () => {
   });
 
   it("includes the public privacy policy in the sitemap", () => {
+    expect(INDEXABLE_ROUTE_PATHS).toContain("/sorteios");
+    expect(INDEXABLE_ROUTE_PATHS).not.toContain("/promocoes");
     expect(INDEXABLE_ROUTE_PATHS).toContain("/privacidade");
     expect(INDEXABLE_ROUTE_PATHS).toContain("/nossa-radio");
     expect(INDEXABLE_ROUTE_PATHS.includes("/feed")).toBe(feedIndex.posts.length > 0);

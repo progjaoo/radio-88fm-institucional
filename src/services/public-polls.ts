@@ -13,7 +13,7 @@ export const pollsEnabled = import.meta.env.VITE_ON_AIR_ENABLED === 'true';
 const base = (import.meta.env.VITE_PROGRAMMING_API_URL ?? '').replace(/\/$/, '');
 export async function pollRequest(path: string, body?: unknown, signal?: AbortSignal) {
   const response = await fetch(`${base}/api/public/polls/${path}`, {
-    method: body === undefined ? 'GET' : 'POST', signal,
+    method: body === undefined ? 'GET' : 'POST', signal, credentials:'omit',
     headers: body === undefined ? { Accept: 'application/json' } : {
       'Content-Type': 'application/json', 'X-Device-Token': getOrCreateDeviceToken(),
     },

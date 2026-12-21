@@ -2,6 +2,7 @@ import ReactGA from "react-ga4";
 import type { AnalyticsEventName, AnalyticsPagePayload, AnalyticsParams } from "./analytics.types";
 import { canUseAnalyticsWithCurrentConsent } from "./consent";
 import { sanitizeEventParams } from "./eventCatalog";
+import { isPrivateListenerRoute } from "./private-routes";
 
 let initialized = false;
 let warnedMissingId = false;
@@ -32,6 +33,7 @@ function normalizeParams(params?: AnalyticsParams) {
 function canCollect() {
   return (
     typeof window !== "undefined" &&
+    !isPrivateListenerRoute(window.location.pathname) &&
     isConfigured() &&
     canUseAnalyticsWithCurrentConsent()
   );

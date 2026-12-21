@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -250,6 +250,7 @@ export default function ListenerRegistrationModal() {
               <div className="flex items-start gap-3 rounded-2xl border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive">
                 <XCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                 <p>{getListenerRegistrationErrorMessage(knownParticipationMutation.error)}</p>
+                {knownParticipationMutation.error instanceof ListenerRegistrationApiError && knownParticipationMutation.error.code === 'AUTHENTICATED_PROMOTION_REQUIRED' && <Link className="underline" to={`/promocoes/${campaign.slug}`} onClick={() => setOpen(false)}>Inscrever com minha conta</Link>}
               </div>
             )}
 
@@ -409,6 +410,7 @@ export default function ListenerRegistrationModal() {
                 >
                   <XCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                   <p>{getListenerRegistrationErrorMessage(mutation.error)}</p>
+                {mutation.error instanceof ListenerRegistrationApiError && mutation.error.code === 'AUTHENTICATED_PROMOTION_REQUIRED' && <Link className="underline" to={`/promocoes/${campaign.slug}`} onClick={() => setOpen(false)}>Inscrever com minha conta</Link>}
                 </div>
               )}
 

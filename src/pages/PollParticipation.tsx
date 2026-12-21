@@ -1,5 +1,11 @@
+import {useAccount88} from '@/contexts/Account88Context';
+import {account88Api,account88PollsEnabled,Account88Error} from '@/services/account88';
+import {listenerLoginHref} from '@/services/listener-return';
+import {getOrCreateDeviceToken} from '@/services/listener-registration/storage';
+import {listenerIdentityEpoch,subscribeListenerIdentity} from '@/services/listener-identity';
+import {readPollDraft,savePollDraft,discardPollDraft,pollDraftGeneration} from '@/services/poll-drafts';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router';
 import { Helmet } from 'react-helmet-async';
 import { toast } from 'sonner';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -32,7 +38,19 @@ export default function PollParticipation() {
 }
 
 export function PollForm({poll}: {poll: PublicPoll}) {
-  const [optionId, setOptionId] = useState(''), [message, setMessage] = useState('');
+  const account=useAccount88();
+  const [optionId, setOptionId] = useState(()=>readPollDraft(poll.id)?.optionId??''), [message, setMessage] = useState(()=>readPollDraft(poll.id)?.message??'');
+  const completed=useRef(false);
+  const draft=useRef({optionId,message});draft.current={optionId,message};
+  const control=useRef<AbortController|null>(null);
+  useEffect(()=>{
+    const generation=pollDraftGeneration();
+    const unsubscribe=subscribeListenerIdentity(reason=>{
+      control.current?.abort();pending.current=null;setBusy(false);setDone(false);completed.current=false;setIdentify(poll.identificationPolicy==='required');setPrivacy(false);setIdentity(null);setProfile({name:'',neighborhood:'',city:'',phone:''});setError('');
+      if(reason!=='login'){setOptionId('');setMessage('');draft.current={optionId:'',message:''};}
+    });
+    return()=>{control.current?.abort();unsubscribe();if(!completed.current)savePollDraft(poll.id,draft.current,generation);};
+  },[poll.id]);
   const [identify, setIdentify] = useState(poll.identificationPolicy === 'required');
   const [identity, setIdentity] = useState<{known: boolean; displayName?: string; neighborhood?: string} | null>(null);
   const [profile, setProfile] = useState({name: '', neighborhood: '', city: '', phone: ''});
@@ -53,22 +71,29 @@ export function PollForm({poll}: {poll: PublicPoll}) {
     if (hasVote && !optionId) { setError('Escolha uma alternativa.'); return; }
     if (poll.mode === 'message' && !message.trim()) { setError('Escreva sua participação.'); return; }
     if (!privacy) { setError('Confirme a leitura do aviso de privacidade.'); return; }
-    setBusy(true);
+    if(account88PollsEnabled&&identify&&account.state!=='active'){setError('Entre na Conta 88 e conclua seu cadastro para se identificar.');return;}
+    setBusy(true);const request=new AbortController();control.current=request;const epoch=listenerIdentityEpoch();
     try {
-      if (identify && !identity?.known) {
+      if (!account88PollsEnabled && identify && !identity?.known) {
         const saved = await pollRequest(`${poll.id}/identity`, {...profile, privacyAccepted: true});
         setIdentity(saved);
       }
       pending.current ??= {submissionId: crypto.randomUUID(), ...(hasVote && {optionId}),
         ...(hasMessage && message.trim() && {message: message.trim()}), identified: identify, privacyAccepted: true};
-      await pollRequest(`${poll.id}/submit`, pending.current);
+      if(account88PollsEnabled&&identify){
+        const token=await account.getSessionToken();if(request.signal.aborted||epoch!==listenerIdentityEpoch())return;if(!token)throw new Account88Error(401);
+        await account88Api.submitIdentifiedPoll(token,poll.id,getOrCreateDeviceToken(),pending.current,request.signal);
+      }else await pollRequest(`${poll.id}/submit`,pending.current,request.signal);
+      if(request.signal.aborted||epoch!==listenerIdentityEpoch())return;
+      completed.current=true;discardPollDraft(poll.id);draft.current={optionId:'',message:''};
       setDone(true); setMessage(''); setProfile({name: '', neighborhood: '', city: '', phone: ''});
       toast.success('Sua participação foi recebida!');
     } catch (e) {
+      if(request.signal.aborted||epoch!==listenerIdentityEpoch())return;
       if(e instanceof PollRequestError && [400,422].includes(e.status)) pending.current=null;
       setError(e instanceof Error ? e.message : 'Não foi possível enviar.');
     }
-    finally { setBusy(false); }
+    finally { if(!request.signal.aborted)setBusy(false); }
   }
   return <div data-testid="poll-layout" className="mt-8 grid items-start gap-6 lg:grid-cols-2 lg:gap-10">
     <div className="min-w-0">
@@ -89,7 +114,8 @@ export function PollForm({poll}: {poll: PublicPoll}) {
         {hasMessage && <label className="flex flex-col gap-2 font-semibold">Sua opinião {poll.mode === 'mixed' && '(opcional)'}<Textarea value={message} onChange={e => setMessage(e.target.value)} maxLength={4000} required={poll.mode === 'message'} rows={5} placeholder="Compartilhe sua opinião com respeito." /><span className="text-xs font-normal text-muted-foreground">Privada para a equipe. Não é publicada automaticamente. Até 4.000 caracteres.</span></label>}
         {poll.identificationPolicy !== 'anonymous' && <div className="flex flex-col gap-3">
           <label className="flex items-center gap-2"><input type="checkbox" checked={identify} disabled={poll.identificationPolicy === 'required'} onChange={e => {setIdentify(e.target.checked); setIdentity(null);}} />Quero me identificar {poll.identificationPolicy === 'optional' && '(opcional)'}</label>
-          {identify && <><Button type="button" variant="outline" onClick={recognize}>Já tenho cadastro neste dispositivo</Button>
+          {identify && account88PollsEnabled && (account.state==='active'&&account.profile?<p className="rounded-lg bg-blue-50 p-4">Você participa como {account.profile.name}, do bairro {account.profile.neighborhood}. Confirme o envio abaixo.</p>:<div className="space-y-3"><p className="text-sm">Use sua Conta 88 para se identificar com o mesmo cadastro dos sorteios.</p><Button asChild variant="outline"><Link to={listenerLoginHref('/enquetes/'+poll.slug)}>Entrar na Conta 88 ou concluir cadastro</Link></Button></div>)}
+          {identify && !account88PollsEnabled && <><Button type="button" variant="outline" onClick={recognize}>Já tenho cadastro neste dispositivo</Button>
           {identity?.known ? <p className="rounded-lg bg-blue-50 p-4">Você já tem um cadastro conosco, {identity.displayName}. Confirme abaixo para participar.</p> : <div className="grid gap-4 sm:grid-cols-2">{(['name','neighborhood','city','phone'] as const).map((key,i) => <label key={key} className="flex flex-col gap-2 text-sm font-semibold">{['Nome','Bairro','Cidade','Telefone'][i]}<Input required value={profile[key]} maxLength={key === 'phone' ? 20 : 120} type={key === 'phone' ? 'tel' : 'text'} autoComplete={key === 'name' ? 'name' : key === 'phone' ? 'tel' : 'off'} onChange={e=>setProfile({...profile,[key]:e.target.value})} /></label>)}</div>}</>}
         </div>}
         <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={privacy} onChange={e=>setPrivacy(e.target.checked)} required /><span>Li o <Link to="/privacidade" target="_blank" rel="noopener noreferrer" className="underline">aviso de privacidade</Link> e confirmo o envio para esta enquete. Isso não autoriza mensagens de marketing.</span></label>

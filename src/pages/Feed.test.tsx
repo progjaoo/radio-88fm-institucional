@@ -1,6 +1,6 @@
 import { HelmetProvider } from "react-helmet-async";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { RADIO_PLAY_REQUEST } from "@/lib/mediaPlayback";
 import { FeedProvider } from "@/services/feed/feed-data";
 import type { FeedIndex, FeedPostDocument } from "@/services/feed/feed.types";

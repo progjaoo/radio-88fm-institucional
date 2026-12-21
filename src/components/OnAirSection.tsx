@@ -1,4 +1,4 @@
-import {Link} from 'react-router-dom';
+import {Link} from 'react-router';
 import {useEffect,useState,type CSSProperties} from 'react';
 import {activePoll,type PublicPoll} from '@/services/public-polls';
 import {Play,CalendarDays} from 'lucide-react';
@@ -28,9 +28,18 @@ export default function OnAirSection(){
     setPoll(value&&Date.parse(value.startsAt)<=Date.now()&&Date.parse(value.endsAt)>Date.now()?value:null);
    }).catch(()=>{});
   };
+  const onVisibility=()=>{if(!document.hidden)refresh();};
   refresh();const timer=window.setInterval(refresh,15_000);
-  return()=>{mounted=false;window.clearInterval(timer);request?.abort();};
+  window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',onVisibility);
+  return()=>{mounted=false;window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',onVisibility);request?.abort();};
  },[enabled,current?.id]);
+ useEffect(()=>{
+  if(!poll)return;
+  const remaining=Date.parse(poll.endsAt)-Date.now();
+  if(remaining<=0){setPoll(null);return;}
+  const timer=window.setTimeout(()=>setPoll(value=>value&&Date.parse(value.endsAt)<=Date.now()?null:value),remaining+1);
+  return()=>window.clearTimeout(timer);
+ },[poll]);
  if(!enabled)return null;
  const image=current?.imageUrl;
  const imageKey=image ? current.id + ':' + image : null;

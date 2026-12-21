@@ -1,0 +1,10 @@
+.env*
+**/.env*
+node_modules
+dist
+local-dev
+security-reports
+**/*.private.*
+**/*.dump
+**/*.log
+**/.DS_Store

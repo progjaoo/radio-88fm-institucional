@@ -1,5 +1,5 @@
 import { useRef, useState, type MouseEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Calendar, CalendarCheck, CalendarDays, CirclePlay, ExternalLink, Eye, ListVideo, Play, Search, X, type LucideIcon } from "lucide-react";
 import SeoHead from "@/components/seo/SeoHead";

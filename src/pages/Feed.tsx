@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import SeoHead from "@/components/seo/SeoHead";
 import FeedCover from "@/components/feed/FeedCover";
 import NotFound from "@/pages/NotFound";

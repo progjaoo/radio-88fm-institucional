@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
@@ -60,6 +60,16 @@ function renderHero(banners: PublicInstitutionalBanner[] = [], failed = false) {
 }
 
 describe("Index - banners gerenciados", () => {
+  it('uses the server publicPath for sweepstake banners without opening a legacy modal', () => {
+    const hero = renderHero([{ ...banner(1), actionType: 'sweepstake_page', publicPath: '/sorteio-premio-sintetico', scrollToEntry: true }]);
+    expect(within(hero).getByRole('link', { name: 'Banner 1' })).toHaveAttribute('href', '/sorteio-premio-sintetico#inscricao');
+    expect(within(hero).queryByRole('button', { name: /abrir cadastro/ })).toBeNull();
+  });
+
+  it('does not turn an invalid sweepstake destination into an external link or modal', () => {
+    const hero = renderHero([{ ...banner(1), actionType: 'sweepstake_page', publicPath: '//evil.test', destinationUrl: 'https://evil.test' }]);
+    expect(within(hero).queryByRole('link', { name: 'Banner 1' })).toBeNull();
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(usePrefersReducedMotion).mockReturnValue(false);

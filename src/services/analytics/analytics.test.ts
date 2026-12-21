@@ -11,6 +11,7 @@ vi.mock("react-ga4", () => ({ default: reactGaMock }));
 
 describe("Analytics", () => {
   beforeEach(() => {
+    window.history.replaceState({}, '', '/');
     localStorage.clear();
     vi.resetModules();
     vi.clearAllMocks();
@@ -39,6 +40,14 @@ describe("Analytics", () => {
       ad_user_data: "denied",
       ad_personalization: "denied",
     });
+  });
+
+  it('does not collect on the private account page even with prior consent', async () => {
+    const { setAnalyticsConsent } = await import('./consent'); setAnalyticsConsent('granted');
+    window.history.replaceState({}, '', '/minha-conta#token=secret');
+    const { Analytics } = await import('./analytics');
+    expect(Analytics.init()).toBe(false); expect(reactGaMock.initialize).not.toHaveBeenCalled();
+    window.history.replaceState({}, '', '/');
   });
 
   it("stays disabled when the measurement ID is missing", async () => {

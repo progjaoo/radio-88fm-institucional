@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import Privacidade from "./Privacidade";
 import Footer from "@/components/Footer";
 import { getAnalyticsConsent } from "@/services/analytics/consent";
@@ -18,6 +18,16 @@ it("identifies the station and scopes the commercial disclosure to the requested
   for (const link of within(screen.getByRole("navigation", { name: "Nesta política" })).getAllByRole("link")) {
     expect(container.querySelector(link.getAttribute("href")!)).not.toBeNull();
   }
+});
+
+it("discloses the music-request purpose and 90-day retention separately from Conta 88", () => {
+  const { container } = render(<MemoryRouter><Privacidade /></MemoryRouter>);
+  const data = container.querySelector("#dados")!;
+  const security = container.querySelector("#seguranca")!;
+  expect(data).toHaveTextContent("Pedidos de música");
+  expect(data).toHaveTextContent("encaminhamento manual");
+  expect(security).toHaveTextContent("90 dias contados do envio");
+  expect(security).toHaveTextContent("não apaga o cadastro da Conta 88");
 });
 
 it("persists refusal rather than clearing consent back to the default", () => {

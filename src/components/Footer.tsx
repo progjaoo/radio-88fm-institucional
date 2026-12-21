@@ -1,10 +1,11 @@
 import { Facebook, Instagram, Mail, MapPin, Phone, Youtube } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import TikTokIcon from "@/components/icons/TikTokIcon";
 import logoHeaderColor from "@/assets/logoheadsvgcolor.svg";
 import logoHeaderwhite from "@/assets/logoheadsvg.svg";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { AdvertisementPreference } from './HeaderAdvertisement';
 
 const Footer = () => {
   const [isHovered, setIsHovered] = useState(false);
@@ -76,6 +77,10 @@ const Footer = () => {
                 <Phone size={16} className="shrink-0" />
                 <span>Atendimento: (24) 3338-8820 / 99868-0088</span>
               </div>
+              <a href="https://wa.me/5524998680088" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-primary transition-colors">
+                <Phone size={16} className="shrink-0" />
+                WhatsApp: (24) 99868-0088
+              </a>
               <a href="mailto:producao88fm@gmail.com" className="flex items-center gap-2 hover:text-primary transition-colors">
                 <Mail size={16} className="shrink-0" />
                 producao88fm@gmail.com
@@ -107,7 +112,10 @@ const Footer = () => {
       </div>
       <div className="border-t border-muted/20 py-4 text-center text-xs text-muted-foreground">
         © {new Date().getFullYear()} Rádio 88 FM - Todos os direitos reservados.
-        <Link to="/privacidade" className="mx-auto mt-1 flex min-h-11 w-fit items-center px-3 text-xs text-white/75 underline underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-radio-blue">Política de Privacidade</Link>
+        <nav aria-label="Ouvinte e privacidade" className="mt-1 flex flex-wrap justify-center gap-x-4">
+          {[['/promocoes', 'Promoções'], ['/minhas-inscricoes', 'Minhas inscrições'], ['/privacidade', 'Política de Privacidade']].map(([to, label]) => <Link key={to} to={to} className="flex min-h-11 items-center px-3 text-xs text-white/75 underline underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-radio-blue">{label}</Link>)}
+        </nav>
+        <AdvertisementPreference />
       </div>
     </footer>
   );

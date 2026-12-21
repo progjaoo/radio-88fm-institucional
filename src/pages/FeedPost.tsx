@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router";
 import { ArrowLeft, ArrowRight, Copy, Share2 } from "lucide-react";
 import FeedReveal from "@/components/feed/FeedReveal";
 import RecentFeedPosts from "@/components/feed/RecentFeedPosts";

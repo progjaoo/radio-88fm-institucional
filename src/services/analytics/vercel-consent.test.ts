@@ -17,3 +17,8 @@ it("also respects the optional opt-in configuration", () => {
   vi.stubEnv("VITE_GA_REQUIRE_CONSENT", "true");
   expect(filterVercelAnalytics({ type: "pageview", url: "https://www.radio88fm.com/" })).toBeNull();
 });
+
+it('never sends private account page URLs to Vercel analytics', () => {
+  setAnalyticsConsent('granted');
+  expect(filterVercelAnalytics({type:'pageview',url:'https://www.radio88fm.com/minha-conta#token=secret'})).toBeNull();
+});

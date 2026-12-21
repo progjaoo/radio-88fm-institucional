@@ -1,4 +1,4 @@
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 import { Analytics } from "@/services/analytics/analytics";
 
 const FloatingWhatsAppButton = () => {
@@ -15,7 +15,7 @@ const FloatingWhatsAppButton = () => {
           current_page: location.pathname,
         })
       }
-      className="fixed bottom-[calc(var(--player-space)+1rem)] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-colors hover:bg-[#20ba58] sm:right-6 sm:h-14 sm:w-14"
+      className="floating-whatsapp fixed bottom-[calc(var(--player-space)+1rem)] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-colors hover:bg-[#20ba58] sm:right-6 sm:h-14 sm:w-14"
       aria-label="Fale conosco no WhatsApp"
     >
       <svg 

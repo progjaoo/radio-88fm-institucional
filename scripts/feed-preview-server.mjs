@@ -1,11 +1,17 @@
+import { listenerAccountHandler } from './server/listener-account.mjs';
+import { commercialInquiryHandler } from './server/commercial.mjs';
+import { sweepstakeDocumentHandler, sweepstakeSitemapHandler, siteSitemapIndexHandler } from './server/sweepstake-pages.mjs';
+import { pathToFileURL } from 'node:url';
 import { createHash, timingSafeEqual, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
+import { account88Handler, isAccount88Path } from "./server/account88.mjs";
 import { artworkHandler } from "./server/music-artwork.mjs";
 import { isRetiredPhpPage, legacyGoneHandler, legacyPageRedirect } from "./server/legacy-pages.mjs";
 import { debatesHandler, videoContentsHandler, youtubeContentHandler } from "./server/youtube.mjs";
+import { cspReportOnly } from "./server/csp-report-only.mjs";
 
 const port = Number(process.env.PORT || 8080);
 const dataDir = "/data";
@@ -123,6 +129,7 @@ function staticFile(pathname) {
   let decoded;
   try { decoded = decodeURIComponent(pathname); } catch { return null; }
   if (decoded.includes("\\") || decoded.split("/").includes("..")) return null;
+  if (decoded === '/server' || decoded.startsWith('/server/') || decoded === '/ssr-template.html') return null;
   if (decoded === "/feed/release.json") return path.join(currentRoot, "feed/release.json");
   if (decoded === "/") return path.join(currentRoot, "index.html");
   if (/^\/enquetes\/[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(decoded)) {
@@ -132,6 +139,7 @@ function staticFile(pathname) {
   if (!candidate.startsWith(`${path.resolve(currentRoot)}${path.sep}`) && candidate !== path.resolve(currentRoot, "index.html")) return null;
   if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) candidate = path.join(candidate, "index.html");
   if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
+  if (['/minha-conta', '/minhas-inscricoes', '/area-do-ouvinte'].includes(decoded) || /^\/promocoes\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(decoded)) return path.join(path.resolve(currentRoot),'listener-shell.html');
   if (!path.extname(decoded)) {
     const routeIndex = path.join(path.resolve(currentRoot), decoded.replace(/^\/+/, ""), "index.html");
     if (routeIndex.startsWith(`${path.resolve(currentRoot)}${path.sep}`) && fs.existsSync(routeIndex)) return routeIndex;
@@ -139,12 +147,41 @@ function staticFile(pathname) {
   return null;
 }
 
-const server = http.createServer((request, response) => {
+const server = http.createServer(async (request, response) => {
   const url = new URL(request.url || "/", "http://localhost");
   const pathname = url.pathname;
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   response.setHeader("X-Frame-Options", "DENY");
+  response.setHeader("Content-Security-Policy-Report-Only", cspReportOnly);
+  if (isAccount88Path(pathname)) { void account88Handler(request, response); return; }
+  if (['GET', 'HEAD'].includes(request.method) && /^\/promocoes\/?$/.test(pathname)) {
+    response.writeHead(308, { Location: '/sorteios', 'Cache-Control': 'no-store' }); response.end(); return;
+  }
+  if (pathname === '/sitemap.xml') {
+    siteSitemapIndexHandler(request, response);
+    return;
+  }
+  if (pathname === '/sitemap-sorteios.xml') {
+    await sweepstakeSitemapHandler(request, response, { baseSitemap: '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>' });
+    return;
+  }
+  if (pathname === '/sorteios' || /^\/sorteio-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname)) {
+    try {
+      // Renderer belongs to the running image; releases contain public data, not dependencies.
+      const { render } = await import(pathToFileURL(path.join(imageDist, 'server/entry-server.js')).href);
+      await sweepstakeDocumentHandler(request, response, { render, template: fs.readFileSync(path.join(currentRoot, 'ssr-template.html'), 'utf8') });
+    } catch {
+      response.writeHead(503, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+      response.end('Sorteios temporariamente indisponiveis.');
+    }
+    return;
+  }
+  if (['/minha-conta', '/minhas-inscricoes', '/area-do-ouvinte'].includes(pathname) || pathname.startsWith('/promocoes/')) {
+    response.setHeader("Cache-Control", "private, no-store");
+    response.setHeader("Referrer-Policy", "no-referrer");
+    response.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
+  }
   const legacyDestination = legacyPageRedirect(pathname);
   if ((request.method === "GET" || request.method === "HEAD") && legacyDestination) {
     response.writeHead(308, { Location: legacyDestination });
@@ -154,6 +191,12 @@ const server = http.createServer((request, response) => {
   if ((request.method === "GET" || request.method === "HEAD") && isRetiredPhpPage(pathname)) {
     legacyGoneHandler(request, response);
     return;
+  }
+  if (pathname === '/api/commercial/inquiries') {
+    void commercialInquiryHandler(request, response); return;
+  }
+  if (pathname.startsWith('/api/listener-account/')) {
+    void listenerAccountHandler(request,response);return;
   }
   if (pathname === "/api/music/artwork") {
     void artworkHandler(request, response);
@@ -227,7 +270,7 @@ const server = http.createServer((request, response) => {
   const isFeedJson = pathname.startsWith("/feed/") && file.endsWith(".json");
   response.writeHead(200, {
     "Content-Type": contentType(file),
-    "Cache-Control": isFeedJson || isHtml ? "no-store" : "public, max-age=31536000, immutable",
+    "Cache-Control": response.getHeader("Cache-Control") || (isFeedJson || isHtml ? "no-store" : "public, max-age=31536000, immutable"),
   });
   if (request.method === "HEAD") response.end();
   else fs.createReadStream(file).pipe(response);

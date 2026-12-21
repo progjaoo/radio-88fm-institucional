@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 import SeoHead from "@/components/seo/SeoHead";
 import { buildCanonicalUrl } from "@/services/seo/url";
 import { getRouteSeoConfig, notFoundSeoConfig } from "@/services/seo/seoConfig";

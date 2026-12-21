@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { AudioPlayerProvider } from "@/contexts/AudioPlayerContext";
 import { MockAudio } from "@/test/MockAudio";
 import Programacao from "@/pages/Programacao";

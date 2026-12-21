@@ -1,7 +1,8 @@
 export type InstitutionalBannerActionType =
   | "none"
   | "external_url"
-  | "listener_registration_modal";
+  | "listener_registration_modal"
+  | "sweepstake_page";
 
 export interface PublicInstitutionalBanner {
   id: string;
@@ -13,6 +14,9 @@ export interface PublicInstitutionalBanner {
   openInNewTab: boolean;
   order: number;
   isPrimary?: boolean;
+  sweepstakeId?: string | null;
+  publicPath?: string | null;
+  scrollToEntry?: boolean;
 }
 
 export interface PublicInstitutionalBannersResponse {

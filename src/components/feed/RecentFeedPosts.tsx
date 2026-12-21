@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { FeedIndexPost } from "@/services/feed/feed.types";
 import FeedCover from "./FeedCover";
 

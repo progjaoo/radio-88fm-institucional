@@ -1,7 +1,7 @@
 import OnAirSection from "@/components/OnAirSection";
 import { useEffect, useMemo, useState } from "react";
 import { Facebook, Instagram, Youtube, Radio, Video } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import TikTokIcon from "@/components/icons/TikTokIcon";
 import LocutoresSection from "@/components/LocutoresSection";
 import YoutubeSection from "@/components/YoutubeSection";
@@ -313,6 +313,12 @@ const Index = () => {
         />
       </div>
     );
+
+    if (resolvePublicInstitutionalBannerAction(slide) === 'sweepstake_page') {
+      const path = slide.publicPath;
+      if (!path || !/^\/sorteio-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) || path.length > 109) return bannerImage;
+      return <Link to={path + (slide.scrollToEntry ? '#inscricao' : '')} className="flex w-full flex-1" aria-label={slide.title || 'Ver sorteio'}>{bannerImage}</Link>;
+    }
 
     if (resolvePublicInstitutionalBannerAction(slide) === "listener_registration_modal") {
       return (

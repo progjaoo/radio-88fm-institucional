@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { ANALYTICS_CONSENT_EVENT, getAnalyticsConsent, setAnalyticsConsent, type AnalyticsConsentState } from "@/services/analytics/consent";
 
 const contact = "comercial@grupogtf.com.br";
@@ -14,6 +14,8 @@ const sections: { id: string; title: string; content: ReactNode }[] = [
     <ul className="list-disc pl-5">
       <li><strong>Navegação e áudio:</strong> dados técnicos de conexão, como endereço IP, navegador, dispositivo, data e horário das requisições, podem ser tratados para entregar páginas e transmissões, diagnosticar falhas e proteger os serviços.</li>
       <li><strong>Cadastro e campanhas:</strong> nome, telefone, cidade e bairro, conforme os campos e regras de cada formulário, permitem registrar a participação, reconhecer o cadastro e realizar contatos operacionais relacionados à ação escolhida.</li>
+      <li><strong>Conta de ouvinte, quando habilitada:</strong> o cadastro inclui e-mail, senha, nome, bairro, cidade, WhatsApp e CPF. O e-mail é usado para confirmar e recuperar o acesso; a senha é armazenada como resumo criptográfico, não em texto aberto. O CPF é protegido e usado para conferir duplicidades, sem que a validação dos dígitos comprove sua titularidade. A conferência de contemplados seguirá as regras da promoção.</li>
+      <li><strong>Pedidos de música:</strong> o título, o artista e a mensagem opcional ficam vinculados à Conta 88 autenticada para registrar e organizar o pedido. A equipe autorizada pode preparar uma mensagem para encaminhamento manual aos locutores pelo WhatsApp; o sistema não faz esse envio automaticamente.</li>
       <li><strong>Enquetes:</strong> alternativa escolhida, opinião enviada, identificação opcional quando disponível, data e horário do envio e registros técnicos necessários à integridade da participação.</li>
       <li><strong>Atendimento:</strong> informações que você fornecer por e-mail, telefone ou WhatsApp são usadas para responder à solicitação.</li>
       <li><strong>Métricas:</strong> páginas acessadas, interações e desempenho podem ser tratados para avaliar e melhorar o site, respeitando as preferências disponíveis nesta página.</li>
@@ -45,6 +47,7 @@ const sections: { id: string; title: string; content: ReactNode }[] = [
   </> },
   { id: "seguranca", title: "Segurança e conservação", content: <>
     <p>Adotamos controles de acesso por permissão, autenticação administrativa e medidas técnicas para limitar o acesso às pessoas autorizadas. Nenhum serviço conectado à internet é totalmente livre de riscos.</p>
+    <p>O conteúdo e o vínculo operacional de cada pedido de música são conservados por 90 dias contados do envio e depois removidos automaticamente. A auditoria administrativa mantém apenas o evento sem referência ao pedido removido. Essa remoção não apaga o cadastro da Conta 88, que segue os prazos próprios de suas demais finalidades, como promoções.</p>
     <p>Os dados são conservados pelo período necessário à finalidade informada e às obrigações legais, à prevenção de fraude e ao exercício de direitos, quando aplicáveis. Não há um prazo único para todos os registros nem promessa de exclusão imediata. Você pode solicitar avaliação da necessidade de conservação e informações sobre os prazos aplicáveis ao seu caso.</p>
   </> },
   { id: "direitos", title: "Seus direitos", content: <>
@@ -72,7 +75,7 @@ export default function Privacidade() {
       <Link to="/" className={linkStyle}>Voltar à rádio</Link>
       <h1 className="mt-6 font-display text-3xl font-extrabold leading-tight sm:text-4xl">Política de Privacidade da Rádio 88 FM</h1>
       <p className="mt-4 text-base leading-7 text-muted-foreground">Saiba como tratamos informações ao navegar no site, ouvir a programação e participar das ações da rádio.</p>
-      <p className="mt-3 text-sm text-muted-foreground">Última atualização: <time dateTime="2026-11-19">19 de novembro de 2026</time>.</p>
+      <p className="mt-3 text-sm text-muted-foreground">Última atualização: <time dateTime="2026-12-17">17 de dezembro de 2026</time>.</p>
     </header>
     <nav aria-label="Nesta política" className="my-8 border-l-2 border-radio-blue pl-5">
       <p className="mb-3 text-sm font-bold">Nesta política</p>

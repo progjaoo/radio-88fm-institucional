@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { FeedProvider } from "@/services/feed/feed-data";
 import type { FeedIndex } from "@/services/feed/feed.types";
 import Header from "./Header";
@@ -13,6 +13,13 @@ const emptyFeedIndex: FeedIndex = {
 };
 
 describe("Header", () => {
+  it("hides Inicio only on the homepage", () => {
+    const view = render(<MemoryRouter><Header /></MemoryRouter>);
+    expect(screen.queryByRole('link', { name: 'INÍCIO' })).toBeNull();
+    view.unmount();
+    render(<MemoryRouter initialEntries={['/programacao']}><Header /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: 'INÍCIO' })).toHaveAttribute('href', '/');
+  });
   it("keeps Feed active inside an article", () => {
     render(<MemoryRouter initialEntries={["/feed/materia"]}><Header /></MemoryRouter>);
     expect(screen.getByRole("link", { name: "FEED" })).toHaveClass("text-primary");
@@ -23,12 +30,15 @@ describe("Header", () => {
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-  it("closes the mobile menu when the user clicks outside", () => {
+  it("closes the mobile menu when the user clicks outside", async () => {
     render(<MemoryRouter><Header /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button",{name:"Abrir menu"}));
-    expect(screen.getAllByRole("link",{name:"ANUNCIE"})).toHaveLength(2);
-    fireEvent.pointerDown(document.body);
-    expect(screen.getAllByRole("link",{name:"ANUNCIE"})).toHaveLength(1);
+    expect(screen.getByRole("dialog", { name: "Menu principal" })).toBeInTheDocument();
+    expect(document.body).toHaveAttribute("data-scroll-locked");
+    await new Promise(resolve => setTimeout(resolve, 0));
+    fireEvent.pointerDown(document.querySelector(".mobile-navigation-overlay")!);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.body).not.toHaveAttribute("data-scroll-locked");
   });
 
   it("closes the mobile menu on Escape", () => {
@@ -55,7 +65,7 @@ describe("Header", () => {
 
     expect(screen.getByRole("link", { name: "FEED" })).toHaveAttribute("href", "/feed");
     const desktop = within(screen.getByRole("navigation", { name: "Navegação principal" }));
-    expect(desktop.getAllByRole("link").map((link) => link.textContent)).toEqual(["INÍCIO", "NOSSA RÁDIO", "FEED", "EQUIPE"]);
+    expect(desktop.getAllByRole("link").map((link) => link.textContent)).toEqual(["NOSSA RÁDIO", "FEED", "PROMOÇÕES", "EQUIPE"]);
     fireEvent.click(desktop.getByRole("button", { name: "CONTEÚDOS" }));
     expect(desktop.getByRole("link", { name: /Debate 88 Para mais de 1 milhão de amigos/ })).toHaveAttribute("href", "/conteudos?categoria=debate-88");
     expect(screen.getByRole("link", { name: "ANUNCIE" })).toHaveAttribute("href", "/anuncie");
@@ -65,7 +75,7 @@ describe("Header", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
     const mobile = screen.getByRole("navigation", { name: "Navegação mobile" });
-    expect(within(mobile).getAllByRole("link").slice(0, 4).map((link) => link.textContent)).toEqual(["INÍCIO", "NOSSA RÁDIO", "FEED", "EQUIPE"]);
+    expect(within(mobile).getAllByRole("link").slice(0, 4).map((link) => link.textContent)).toEqual(["NOSSA RÁDIO", "FEED", "PROMOÇÕES", "EQUIPE"]);
     fireEvent.click(within(mobile).getByRole("button", { name: "CONTEÚDOS" }));
     expect(within(mobile).getByRole("link", { name: /Cristo em Nós/ })).toHaveAttribute("href", "/conteudos?categoria=cristo-em-nos");
     expect(within(mobile).getByRole("link", { name: "ANUNCIE" })).toHaveAttribute("href", "/anuncie");

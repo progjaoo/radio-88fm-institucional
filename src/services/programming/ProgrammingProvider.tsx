@@ -20,7 +20,7 @@ const ProgrammingContext=createContext<ProgrammingContextValue>({enabled:false,s
 export function ProgrammingProvider({children}:{children:ReactNode}){
  const [snapshot,setSnapshot]=useState<ProgrammingSnapshot|null>(null),[now,setNow]=useState(0),[status,setStatus]=useState<ProgrammingContextValue['status']>('loading');
  useEffect(()=>{
-  if(!programmingEnabled)return;
+  if(!programmingEnabled){setStatus('unavailable');return;}
   let cancelled=false,timer:ReturnType<typeof setTimeout>|undefined,controller:AbortController|undefined;
   const refresh=async()=>{
    if(document.hidden||cancelled)return;

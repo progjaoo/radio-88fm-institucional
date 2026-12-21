@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router";
 import SeoHead from "@/components/seo/SeoHead";
 import { notFoundSeoConfig } from "@/services/seo/seoConfig";
 

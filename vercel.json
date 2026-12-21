@@ -1,15 +1,179 @@
 {
   "headers": [
-    { "source": "/feed/posts/:path*", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
-    { "source": "/feed/index.json", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
-    { "source": "/feed/release.json", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.radio88fm.com https://i.ytimg.com https://img.youtube.com; media-src 'self' blob: https://stm39.srvstm.com:9776; frame-src 'self' https://www.youtube-nocookie.com https://playerv.srvstm.com; connect-src 'self' https://radiovox.conectastm.com https://stm39.srvstm.com:9776; worker-src 'self' blob:; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/feed/posts/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/feed/index.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/feed/release.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/minha-conta",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/minhas-inscricoes",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/area-do-ouvinte",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/promocoes/:slug",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/listener-shell.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    }
   ],
   "redirects": [
-    {"source":"/politica-de-privacidade.html","destination":"/privacidade","permanent":true},
-    {"source":"/site/pages/player-audio","destination":"/ouvir","permanent":true},
-    {"source":"/site/pages/player-audio/","destination":"/ouvir","permanent":true},
-    {"source":"/site/pages/player-video","destination":"/assistir","permanent":true},
-    {"source":"/site/pages/player-video/","destination":"/assistir","permanent":true},
+    {
+      "source": "/promocoes",
+      "destination": "/sorteios",
+      "permanent": true
+    },
+    {
+      "source": "/politica-de-privacidade.html",
+      "destination": "/privacidade",
+      "permanent": true
+    },
+    {
+      "source": "/site/pages/player-audio",
+      "destination": "/ouvir",
+      "permanent": true
+    },
+    {
+      "source": "/site/pages/player-audio/",
+      "destination": "/ouvir",
+      "permanent": true
+    },
+    {
+      "source": "/site/pages/player-video",
+      "destination": "/assistir",
+      "permanent": true
+    },
+    {
+      "source": "/site/pages/player-video/",
+      "destination": "/assistir",
+      "permanent": true
+    },
     {
       "source": "/debates",
       "destination": "/conteudos?categoria=debate-88",
@@ -32,15 +196,87 @@
     }
   ],
   "rewrites": [
-    {"source":"/:legacy(.*\\.php)","destination":"/api/legacy-gone"},
-    { "source": "/enquetes/:slug", "destination": "/index.html" },
-    { "source": "/conteudos", "destination": "/conteudos/index.html" },
-    { "source": "/nossa-radio", "destination": "/nossa-radio/index.html" },
-    { "source": "/equipe", "destination": "/equipe/index.html" },
-    { "source": "/programacao", "destination": "/programacao/index.html" },
-    { "source": "/anuncie", "destination": "/anuncie/index.html" },
-    { "source": "/ouvir", "destination": "/ouvir/index.html" },
-    { "source": "/assistir", "destination": "/assistir/index.html" },
-    { "source": "/privacidade", "destination": "/privacidade/index.html" }
-  ]
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap-index"
+    },
+    {
+      "source": "/sitemap-sorteios.xml",
+      "destination": "/api/sweepstake-sitemap"
+    },
+    {
+      "source": "/sorteios",
+      "destination": "/api/sweepstake-page"
+    },
+    {
+      "source": "/sorteio-:slug",
+      "destination": "/api/sweepstake-page?slug=:slug"
+    },
+    {
+      "source": "/minhas-inscricoes",
+      "destination": "/listener-shell.html"
+    },
+    {
+      "source": "/area-do-ouvinte",
+      "destination": "/listener-shell.html"
+    },
+    {
+      "source": "/promocoes",
+      "destination": "/promocoes/index.html"
+    },
+    {
+      "source": "/promocoes/:slug",
+      "destination": "/listener-shell.html"
+    },
+    {
+      "source": "/minha-conta",
+      "destination": "/listener-shell.html"
+    },
+    {
+      "source": "/:legacy(.*\\.php)",
+      "destination": "/api/legacy-gone"
+    },
+    {
+      "source": "/enquetes/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/conteudos",
+      "destination": "/conteudos/index.html"
+    },
+    {
+      "source": "/nossa-radio",
+      "destination": "/nossa-radio/index.html"
+    },
+    {
+      "source": "/equipe",
+      "destination": "/equipe/index.html"
+    },
+    {
+      "source": "/programacao",
+      "destination": "/programacao/index.html"
+    },
+    {
+      "source": "/anuncie",
+      "destination": "/anuncie/index.html"
+    },
+    {
+      "source": "/ouvir",
+      "destination": "/ouvir/index.html"
+    },
+    {
+      "source": "/assistir",
+      "destination": "/assistir/index.html"
+    },
+    {
+      "source": "/privacidade",
+      "destination": "/privacidade/index.html"
+    }
+  ],
+  "functions": {
+    "api/sweepstake-page.js": {
+      "includeFiles": "dist/{server/**,ssr-template.html}"
+    }
+  },
+  "buildCommand": "node scripts/team-preview-build.mjs && npm run build"
 }

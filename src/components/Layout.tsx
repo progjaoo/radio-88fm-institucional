@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation } from "react-router";
 import Header from "./Header";
 import Footer from "./Footer";
 import MiniPlayer from "./MiniPlayer";
@@ -23,7 +23,7 @@ import SocialRail from "./SocialRail";
 const Layout = () => {
   const location = useLocation();
   const isBroadcastPage = location.pathname === "/ouvir" || location.pathname === "/assistir";
-  const isLivePage = isBroadcastPage || location.pathname === "/anuncie";
+  const isLivePage = isBroadcastPage;
 
   useEffect(() => {
     const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');

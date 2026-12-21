@@ -109,6 +109,17 @@ const baseRouteSeoConfigs: RouteSeoConfig[] = [
   },
 ];
 
+baseRouteSeoConfigs.push({
+  path: "/promocoes", title: "Promoções | Rádio 88 FM", analyticsTitle: "Promoções | Rádio 88 FM",
+  pageName: "promotions", description: "Consulte as promoções disponíveis da Rádio 88 FM e seus regulamentos. Participe com sua conta de ouvinte.",
+  indexable: false, ...socialImage, schemaType: "WebPage",
+});
+baseRouteSeoConfigs.push({
+  path: "/sorteios", title: "Sorteios | Rádio 88 FM", analyticsTitle: "Sorteios | Rádio 88 FM",
+  pageName: "sweepstakes", description: "Conheça os sorteios da Rádio 88 FM, confira os prêmios, os períodos de participação e os regulamentos.",
+  indexable: true, ...socialImage, schemaType: "WebPage",
+});
+
 const feedIndex = feedIndexData as FeedIndex;
 const feedSeoConfigs: RouteSeoConfig[] = [
   {
@@ -168,6 +179,20 @@ export const INDEXABLE_ROUTE_PATHS = routeSeoConfigs
   .filter((route) => route.indexable)
   .map((route) => route.path);
 
+const listenerAccountSeoConfig: RouteSeoConfig = {
+  path: '/minha-conta', title: 'Minha conta de ouvinte | Radio 88 FM', analyticsTitle: 'Conta de ouvinte',
+  pageName: 'listener_account', description: 'Acesso privado ao cadastro do ouvinte.', indexable: false,
+  ...socialImage, schemaType: 'WebPage',
+};
+
 export function getRouteSeoConfig(pathname: string) {
+  if (/^\/sorteio-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizePathname(pathname))) return {
+    ...listenerAccountSeoConfig, path: normalizePathname(pathname), title: 'Sorteio | Rádio 88 FM',
+    pageName: 'sweepstake', description: 'Confira o regulamento e as informações do sorteio.',
+  };
+  if (normalizePathname(pathname) === '/minha-conta') return listenerAccountSeoConfig;
+  if (normalizePathname(pathname) === '/minhas-inscricoes') return { ...listenerAccountSeoConfig, path: '/minhas-inscricoes', title: 'Minhas inscrições | Rádio 88 FM' };
+if (normalizePathname(pathname) === '/area-do-ouvinte') return { ...listenerAccountSeoConfig, path: '/area-do-ouvinte', title: 'Área do Ouvinte | Rádio 88 FM' };
+  if (/^\/promocoes\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizePathname(pathname))) return { ...listenerAccountSeoConfig, path: normalizePathname(pathname), title: 'Promoção | Rádio 88 FM' };
   return routeSeoMap.get(normalizePathname(pathname)) || notFoundSeoConfig;
 }

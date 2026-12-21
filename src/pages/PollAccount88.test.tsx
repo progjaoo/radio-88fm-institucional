@@ -1,0 +1,28 @@
+import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {MemoryRouter,Routes,Route,Link} from 'react-router';
+import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
+import {PollForm} from './PollParticipation';
+import {pollRequest,type PublicPoll} from '@/services/public-polls';
+import {account88Api} from '@/services/account88';
+import {notifyListenerIdentity} from '@/services/listener-identity';
+const mock=vi.hoisted(()=>({account:{state:'active',profile:{id:'profile_a',name:'Synthetic Name',neighborhood:'Centro',city:'City',phone:'24999999999',email:'synthetic@example.test',cpfMasked:'***.***.***-09',origin:'web'},identityKey:'a',getSessionToken:vi.fn(),refresh:vi.fn(),signOut:vi.fn(),actions:null}}));
+vi.mock('@/contexts/Account88Context',()=>({useAccount88:()=>mock.account}));
+vi.mock('@/services/account88',async original=>({...await original<typeof import('@/services/account88')>(),account88PollsEnabled:true,account88Api:{submitIdentifiedPoll:vi.fn()}}));
+const poll:PublicPoll={id:'11111111-1111-4111-8111-111111111111',programId:'22222222-2222-4222-8222-222222222222',slug:'tema-do-dia',programName:'Programa',question:'Sua opinião?',context:'',mode:'message',allowMessage:true,identificationPolicy:'optional',options:[],startsAt:'2026-11-11T00:00:00Z',endsAt:'2099-11-11T00:00:00Z'};
+const fetcher=vi.fn();
+function mount(){return render(<MemoryRouter initialEntries={['/enquetes/tema-do-dia']}><Routes><Route path="/enquetes/:slug" element={<PollForm poll={poll}/>}/><Route path="/minha-conta" element={<Link to="/enquetes/tema-do-dia">Voltar à enquete</Link>}/></Routes></MemoryRouter>);}
+beforeEach(()=>{vi.clearAllMocks();mock.account.state='active';mock.account.identityKey='a';mock.account.getSessionToken.mockResolvedValue('aaa.bbb.ccc');fetcher.mockResolvedValue({ok:true,json:async()=>({status:'accepted'})});vi.stubGlobal('fetch',fetcher);vi.mocked(account88Api.submitIdentifiedPoll).mockResolvedValue({status:'accepted'});});
+afterEach(()=>{cleanup();notifyListenerIdentity('logout');vi.unstubAllGlobals();});
+function fill(){fireEvent.change(screen.getByLabelText(/Sua opinião/),{target:{value:'Synthetic draft'}});fireEvent.click(screen.getByRole('checkbox',{name:/Li o/}));}
+describe('Account88 poll journey',()=>{
+ it('keeps identification off when logged in and sends anonymous without session headers or cookies',async()=>{mount();expect(screen.getByRole('checkbox',{name:/Quero me identificar/})).not.toBeChecked();fill();fireEvent.click(screen.getByRole('button',{name:'Enviar participação'}));await screen.findByText('Participação recebida');expect(account88Api.submitIdentifiedPoll).not.toHaveBeenCalled();const options=fetcher.mock.calls[0][1];expect(options.headers.Authorization).toBeUndefined();expect(options.credentials).toBe('omit');});
+ it('uses the existing account profile only after explicit identification and submit',async()=>{mount();fireEvent.click(screen.getByRole('checkbox',{name:/Quero me identificar/}));expect(screen.queryByLabelText('Telefone')).not.toBeInTheDocument();expect(screen.getByText(/Synthetic Name/)).toBeInTheDocument();expect(account88Api.submitIdentifiedPoll).not.toHaveBeenCalled();fill();fireEvent.click(screen.getByRole('button',{name:'Enviar participação'}));await screen.findByText('Participação recebida');expect(account88Api.submitIdentifiedPoll).toHaveBeenCalledWith('aaa.bbb.ccc',poll.id,expect.any(String),expect.objectContaining({identified:true,message:'Synthetic draft'}),expect.any(AbortSignal));expect(fetcher).not.toHaveBeenCalled();});
+ it('returns from login with only an in-memory draft and never auto submits',async()=>{mock.account.state='signed_out';mock.account.identityKey=null;mount();fireEvent.change(screen.getByLabelText(/Sua opinião/),{target:{value:'Synthetic draft'}});fireEvent.click(screen.getByRole('checkbox',{name:/Quero me identificar/}));fireEvent.click(screen.getByRole('link',{name:/Entrar na Conta 88/}));await screen.findByRole('link',{name:'Voltar à enquete'});mock.account.state='active';mock.account.identityKey='a';notifyListenerIdentity('login');fireEvent.click(screen.getByRole('link',{name:'Voltar à enquete'}));await waitFor(()=>expect(screen.getByLabelText(/Sua opinião/)).toHaveValue('Synthetic draft'));expect(screen.getByRole('checkbox',{name:/Quero me identificar/})).not.toBeChecked();expect(account88Api.submitIdentifiedPoll).not.toHaveBeenCalled();expect(fetcher).not.toHaveBeenCalled();});
+ it('does not send a token obtained after logout while the form is waiting',async()=>{
+  let resolve!:(token:string)=>void;mock.account.getSessionToken.mockImplementationOnce(()=>new Promise(r=>resolve=r));
+  mount();fireEvent.click(screen.getByRole('checkbox',{name:/Quero me identificar/}));fill();fireEvent.click(screen.getByRole('button',{name:'Enviar participação'}));
+  await waitFor(()=>expect(mock.account.getSessionToken).toHaveBeenCalled());act(()=>notifyListenerIdentity('logout'));await act(async()=>resolve('old.token.value'));
+  expect(account88Api.submitIdentifiedPoll).not.toHaveBeenCalled();expect(screen.queryByText('Participação recebida')).not.toBeInTheDocument();
+ });
+ it('blocks incomplete account identification and clears draft on account change',async()=>{mock.account.state='onboarding';mount();fill();fireEvent.click(screen.getByRole('checkbox',{name:/Quero me identificar/}));fireEvent.click(screen.getByRole('button',{name:'Enviar participação'}));expect(account88Api.submitIdentifiedPoll).not.toHaveBeenCalled();act(()=>notifyListenerIdentity('expired'));expect(screen.getByLabelText(/Sua opinião/)).toHaveValue('');expect(screen.getByRole('checkbox',{name:/Quero me identificar/})).not.toBeChecked();});
+});

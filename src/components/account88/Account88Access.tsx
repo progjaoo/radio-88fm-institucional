@@ -1,0 +1,34 @@
+import {useRef,useState,type FormEvent} from 'react';
+import {Eye,EyeOff} from 'lucide-react';
+import {useAccount88,type AuthStep} from '@/contexts/Account88Context';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {Label} from '@/components/ui/label';
+function GoogleMark(){return <svg aria-hidden="true" focusable="false" data-google-mark="true" viewBox="0 0 24 24" className="size-5 shrink-0"><path fill="#4285F4" d="M23.49 12.27c0-.78-.07-1.53-.2-2.27H12v4.51h6.44a5.5 5.5 0 0 1-2.38 3.61v3h3.86c2.26-2.08 3.57-5.14 3.57-8.85Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.88l-3.86-3c-1.08.72-2.46 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.95H1.28v3.09A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.27 14.32a7.2 7.2 0 0 1 0-4.64V6.59H1.28a12 12 0 0 0 0 10.82l3.99-3.09Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.81l3.44-3.44A11.94 11.94 0 0 0 12 0 12 12 0 0 0 1.28 6.59l3.99 3.09c.95-2.84 3.6-4.93 6.73-4.93Z"/></svg>}
+export function Account88Access({initialMode='login',returnTo}:{initialMode?:'login'|'signup';returnTo?:string|null}){
+ const account=useAccount88();const [mode,setMode]=useState<'login'|'signup'|'reset'>(initialMode),[step,setStep]=useState<AuthStep|null>(null);
+ const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[showPassword,setShowPassword]=useState(false),[code,setCode]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');const pending=useRef(false);
+ async function run(action:()=>Promise<AuthStep|void>){if(pending.current||!account.actions)return;pending.current=true;setBusy(true);setError('');try{const next=await action();setPassword('');setShowPassword(false);if(next==='complete'){setStep(null);await account.refresh();}else if(next)setStep(next);}catch{setError('Não foi possível concluir o acesso. Confira os dados ou tente novamente.');}finally{pending.current=false;setBusy(false);}}
+ function submit(event:FormEvent){event.preventDefault();void run(async()=>{
+  if(step==='reset_password')return account.actions!.finishReset(password);
+  if(step)return account.actions!.verify(code,step);
+  return mode==='signup'?account.actions!.signup(email.trim(),password):mode==='reset'?account.actions!.startReset(email.trim()):account.actions!.login(email.trim(),password);
+ });}
+ return <div className="space-y-5">
+  <div className="grid grid-cols-2 gap-2"><Button type="button" variant={mode==='login'?'default':'outline'} disabled={busy} onClick={()=>{setMode('login');setStep(null);setPassword('');setShowPassword(false);setError('');}}>Entrar</Button><Button type="button" variant={mode==='signup'?'default':'outline'} disabled={busy} onClick={()=>{setMode('signup');setStep(null);setPassword('');setShowPassword(false);setError('');}}>Criar conta</Button></div>
+  <h2 className="font-display text-xl font-bold">{step&&step!=='reset_password'?'Confirme seu e-mail':step==='reset_password'?'Nova senha':mode==='signup'?'Crie sua Conta 88':mode==='reset'?'Recuperar senha':'Entre na sua Conta 88'}</h2>
+  {mode==='signup'&&!step&&<p className="rounded-lg border border-radio-blue/20 bg-radio-blue/5 p-3 text-sm leading-relaxed text-muted-foreground">Após confirmar seu e-mail ou entrar com Google, você informa nome completo, bairro, cidade, WhatsApp e CPF. A Conta 88 só fica pronta depois de completar esses dados.</p>}
+  {step&&step!=='reset_password'&&<p className="text-sm text-muted-foreground">Digite o código enviado ao seu e-mail. Seu cadastro será concluído depois da verificação e do preenchimento dos seus dados.</p>}
+  <form aria-label={mode==='signup'?'Criar Conta 88':'Entrar na Conta 88'} onSubmit={submit} className="space-y-5"><fieldset disabled={busy||!account.actions} className="space-y-5">
+   {step&&step!=='reset_password'?<div className="space-y-2"><Label htmlFor="account88-code">Código de verificação</Label><Input id="account88-code" name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={12} value={code} onChange={e=>setCode(e.target.value)}/></div>:<>
+    {!step&&<div className="space-y-2"><Label htmlFor="account88-email">E-mail</Label><Input id="account88-email" name="email" type="email" autoComplete="username" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></div>}
+    {(step==='reset_password'||mode!=='reset')&&<div className="space-y-2"><Label htmlFor="account88-password">{mode==='signup'?'Crie uma senha':'Senha'}</Label><div className="relative"><Input id="account88-password" name="password" className="pr-11" type={showPassword?'text':'password'} autoComplete={mode==='signup'||step==='reset_password'?'new-password':'current-password'} required minLength={mode==='signup'||step==='reset_password'?15:1} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50" aria-label={showPassword?'Ocultar senha':'Mostrar senha'} aria-pressed={showPassword} aria-controls="account88-password" disabled={busy||!account.actions} onClick={()=>setShowPassword(value=>!value)}>{showPassword?<EyeOff aria-hidden="true" className="size-4"/>:<Eye aria-hidden="true" className="size-4"/>}</button></div>{(mode==='signup'||step==='reset_password')&&<p className="text-xs text-muted-foreground">Use de 15 a 128 caracteres. Você pode colar uma senha do seu gerenciador.</p>}</div>}
+   </>}
+   <div id="clerk-captcha"/>
+   <Button type="submit" className="min-h-11 w-full">{busy?'Aguarde...':step?'Confirmar':mode==='signup'?'Criar minha Conta 88':mode==='reset'?'Enviar código':'Entrar na conta'}</Button>
+  </fieldset></form>
+  {!step&&<div className="space-y-3"><div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><span aria-hidden="true" className="h-px flex-1 bg-border"/><span>ou</span><span aria-hidden="true" className="h-px flex-1 bg-border"/></div><Button type="button" variant="outline" className="min-h-12 w-full border-input bg-card font-semibold text-card-foreground shadow-sm hover:bg-muted" disabled={busy||!account.actions} onClick={()=>void run(()=>account.actions!.google(returnTo))}><GoogleMark/><span>Continuar com Google</span></Button></div>}
+  {!step&&mode==='login'&&<Button type="button" variant="link" className="min-h-11 px-0" disabled={busy} onClick={()=>{setMode('reset');setPassword('');setShowPassword(false);setError('');}}>Esqueci minha senha</Button>}
+  {error&&<p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
+ </div>;
+}

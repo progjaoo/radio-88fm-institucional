@@ -1,5 +1,5 @@
 import { LoaderCircle, Pause, Play, Volume2, VolumeX } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router";
 import radioLogo from "@/assets/logoheadsvgcolor.svg";
 import { useAudioPlayer } from "@/contexts/AudioPlayerContext";
 import { useProgramming } from "@/services/programming/ProgrammingProvider";

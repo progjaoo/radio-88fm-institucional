@@ -248,7 +248,7 @@ test('keeps the original artworkUrl100 as fallback when the Apple URL cannot be 
   assert.equal(result.fallbackImageUrl, result.imageUrl);
 });
 
-test('queries iTunes once, validates the current VOX item, and caches the result', async () => {
+test('queries iTunes like the VOX player and caches the first result', async () => {
   const calls = [];
   const resolve = createArtworkResolver({ fetcher: async (url, options) => {
     calls.push({ url: String(url), options });
@@ -265,11 +265,11 @@ test('queries iTunes once, validates the current VOX item, and caches the result
 
   const request = new URL(calls[1].url);
   assert.equal(request.origin + request.pathname, 'https://itunes.apple.com/search');
-  assert.equal(request.searchParams.get('term'), 'Sarah Beatriz A Alegria Do Senhor');
-  assert.equal(request.searchParams.get('entity'), 'song');
+  assert.equal(request.searchParams.get('term'), 'A Alegria Do Senhor - Sarah Beatriz');
+  assert.equal(request.searchParams.get('entity'), null);
   assert.equal(request.searchParams.get('media'), 'music');
-  assert.equal(request.searchParams.get('country'), 'BR');
-  assert.equal(request.searchParams.get('limit'), '10');
+  assert.equal(request.searchParams.get('country'), null);
+  assert.equal(request.searchParams.get('limit'), '1');
   assert.equal(calls[1].options.redirect, 'error');
   assert.equal(calls[1].options.headers.Accept, 'application/json');
 
@@ -297,7 +297,7 @@ test('searches iTunes for the original song when VOX prefixes its title with Med
   assert.equal(result.artwork.trackName, 'Sejam Um');
   assert.equal(result.artwork.artistName, 'Fernanda Brum');
   assert.equal(result.artwork.albumName, 'Sonhos');
-  assert.equal(new URL(calls[1].url).searchParams.get('term'), 'Fernanda Brum Sejam Um');
+  assert.equal(new URL(calls[1].url).searchParams.get('term'), 'Medley Sejam Um - Fernanda Brum');
 });
 
 test('uses a single clean search for editorial labels without changing the station track key', async () => {
@@ -313,7 +313,54 @@ test('uses a single clean search for editorial labels without changing the stati
   assert.equal(result.trackKey, parseTrack(raw).trackKey);
   assert.equal(result.status, 'matched');
   assert.deepEqual(await resolve(), result);
-  assert.deepEqual(calls, ['acima das estrelas Shirley Carvalhaes']);
+  assert.deepEqual(calls, [raw]);
+});
+
+test('accepts the first provider result for year labels and alternate guest credits', async () => {
+  const examples = [
+    ['Motivo Da Minha Cancao (1995) - Projeto Vida Nova De Iraja', 'Motivo da Minha Canção', 'Projeto Vida Nova de Irajá'],
+    ['Gracas A Deus (lucas Caettano) - Julliany Souza', 'GRAÇAS A DEUS', 'Julliany Souza & CAETTANO'],
+  ];
+  for (const [raw, trackName, artistName] of examples) {
+    const resolve = createArtworkResolver({ fetcher: async url => String(url).includes('api-json')
+      ? Response.json({ musica_atual: raw })
+      : Response.json({ results: [makeCandidate({ trackName, artistName })] }) });
+    const result = await resolve();
+    assert.equal(result.status, 'matched');
+    assert.equal(result.trackKey, parseTrack(raw).trackKey);
+    assert.equal(result.artwork.trackName, trackName);
+  }
+});
+
+test('trusts provider ranking rather than choosing a lower-ranked exact identity', async () => {
+  const resolve = createArtworkResolver({ fetcher: async url => String(url).includes('api-json')
+    ? Response.json({ musica_atual: 'Faixa da VOX - Artista VOX' })
+    : Response.json({ results: [makeCandidate({ trackName: 'Primeiro', artistName: 'Primeiro artista' }), makeCandidate()] }) });
+  assert.equal((await resolve()).artwork.trackName, 'Primeiro');
+});
+
+test('tries one simplified query only after an empty result and counts both against the budget', async () => {
+  const queries = [];
+  const resolve = createArtworkResolver({ fetcher: async url => {
+    if (String(url).includes('api-json')) return Response.json({ musica_atual: 'Motivo Da Minha Cancao (1995) - Projeto Vida Nova De Iraja' });
+    queries.push(new URL(url).searchParams.get('term'));
+    return Response.json({ results: queries.length === 1 ? [] : [makeCandidate()] });
+  } });
+  assert.equal((await resolve()).status, 'matched');
+  assert.deepEqual(queries, ['Motivo Da Minha Cancao (1995) - Projeto Vida Nova De Iraja', 'motivo da minha cancao Projeto Vida Nova De Iraja']);
+  await resolve();
+  assert.equal(queries.length, 2);
+});
+
+test('provider-first still rejects unsafe images and supports strict rollback', async () => {
+  const fetcher = async url => String(url).includes('api-json')
+    ? Response.json({ musica_atual: 'Outro titulo - Outro artista' })
+    : Response.json({ results: [makeCandidate()] });
+  assert.equal((await createArtworkResolver({ fetcher, strategy: 'strict' })()).status, 'not_found');
+  const unsafe = createArtworkResolver({ fetcher: async url => String(url).includes('api-json')
+    ? Response.json({ musica_atual: 'Outro titulo - Outro artista' })
+    : Response.json({ results: [makeCandidate({ artworkUrl100: 'https://attacker.test/cover.jpg' })] }) });
+  assert.equal((await unsafe()).artwork, null);
 });
 
 test('does not accept caller-controlled search terms and falls back on misses or provider errors', async () => {

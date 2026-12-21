@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import radioLogoColor from "@/assets/logoheadsvgcolor.svg";
 import { useProgramming } from "@/services/programming/ProgrammingProvider";
 import { AudioPlayerProvider, useAudioPlayer } from "@/contexts/AudioPlayerContext";
