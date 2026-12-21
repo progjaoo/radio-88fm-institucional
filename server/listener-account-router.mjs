@@ -3,19 +3,44 @@ import { listenerAccountHandler } from './listener-account.mjs';
 
 export function createListenerAccountRouter({ account88 = account88Handler, legacy = listenerAccountHandler } = {}) {
   return (req, res) => {
+    const incomingUrl = req.url ?? '/';
+    let normalizedUrl = incomingUrl;
+    try {
+      const url = new URL(incomingUrl, 'http://localhost');
+      const prefix = '/api/listener-account/';
+      const routeParam = url.searchParams.getAll('path');
+      const expectedRouteParam = url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : '';
+      if (expectedRouteParam && routeParam.length === 1 && routeParam[0] === expectedRouteParam) {
+        url.searchParams.delete('path');
+        normalizedUrl = url.pathname + (url.searchParams.size ? `?${url.searchParams.toString()}` : '');
+      }
+    } catch {
+      normalizedUrl = incomingUrl;
+    }
     if (process.env.TEAM_PREVIEW_ENABLED === 'true') {
-      const url = new URL(req.url ?? '/', 'http://localhost');
+      const url = new URL(incomingUrl, 'http://localhost');
       const queryKeys = [...url.searchParams.keys()];
       res.setHeader('X-Preview-Route-Kind', url.pathname.includes('[') ? 'template' : url.pathname.endsWith('/sweepstakes') ? 'catalog' : 'other');
-      res.setHeader('X-Preview-Url-Form', /^https?:\/\//.test(req.url ?? '') ? 'absolute' : 'relative');
-      res.setHeader('X-Preview-Canonical-Path', url.pathname + url.search === req.url ? 'true' : 'false');
+      res.setHeader('X-Preview-Url-Form', /^https?:\/\//.test(incomingUrl) ? 'absolute' : 'relative');
+      res.setHeader('X-Preview-Canonical-Path', url.pathname + url.search === incomingUrl ? 'true' : 'false');
       res.setHeader('X-Preview-Query-Count', String(queryKeys.length));
-      res.setHeader('X-Preview-Query-Shape', queryKeys.slice(0,8).map(key => key === '' ? 'empty-name' : ['page','pageSize','state'].includes(key) ? key : 'other-name').join(','));
+      res.setHeader('X-Preview-Query-Shape', queryKeys.slice(0,8).map(key => key === '' ? 'empty-name' : ['page','pageSize','state','path'].includes(key) ? key : 'other-name').join(','));
+      res.setHeader('X-Preview-Route-Param-Match', normalizedUrl === incomingUrl ? 'false' : 'true');
     }
     // Preserve the original URL and request: each handler validates its own
-    // methods, paths, body, identity and origin before contacting the API.
+    // request stream; remove only Vercel's exact, self-consistent catch-all path parameter.
     const handler = isAccount88Path(req.url ?? '') ? account88 : legacy;
-    return handler(req, res);
+    if (normalizedUrl === incomingUrl) return handler(req, res);
+    req.url = normalizedUrl;
+    try {
+      const result = handler(req, res);
+      if (result && typeof result.then === 'function') return result.finally(() => { req.url = incomingUrl; });
+      req.url = incomingUrl;
+      return result;
+    } catch (error) {
+      req.url = incomingUrl;
+      throw error;
+    }
   };
 }
 

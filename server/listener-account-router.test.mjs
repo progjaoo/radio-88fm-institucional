@@ -20,3 +20,32 @@ for (const path of ['/api/listener-account/login', '/api/listener-account/promot
     assert.equal(await route(req, res), 'validated-by-legacy');
   });
 }
+test('normalizes only the exact Vercel catch-all path parameter and restores the incoming URL', async () => {
+  const original = '/api/listener-account/sweepstakes?path=sweepstakes&page=2';
+  const req = { url: original, method: 'GET' }, res = {};
+  const route = createListenerAccountRouter({ legacy: async request => {
+    assert.equal(request, req);
+    assert.equal(request.url, '/api/listener-account/sweepstakes?page=2');
+    return 'normalized';
+  }, account88: () => assert.fail('Wrong handler') });
+  assert.equal(await route(req, res), 'normalized');
+  assert.equal(req.url, original);
+});
+test('does not normalize a mismatched or duplicated catch-all parameter', async () => {
+  for (const path of ['/api/listener-account/sweepstakes?path=other', '/api/listener-account/sweepstakes?path=sweepstakes&path=sweepstakes']) {
+    const req = { url: path, method: 'GET' }, res = {};
+    const route = createListenerAccountRouter({ legacy: request => {
+      assert.equal(request.url, path);
+      return 'unchanged';
+    }, account88: () => assert.fail('Wrong handler') });
+    assert.equal(await route(req, res), 'unchanged');
+  }
+});
+test('normalizes the catch-all parameter for unified Account 88 routes too', async () => {
+  const req = { url: '/api/listener-account/account88/me?path=account88%2Fme', method: 'GET' }, res = {};
+  const route = createListenerAccountRouter({ account88: request => {
+    assert.equal(request.url, '/api/listener-account/account88/me');
+    return 'unified';
+  }, legacy: () => assert.fail('Identity must not use legacy auth') });
+  assert.equal(await route(req, res), 'unified');
+});
