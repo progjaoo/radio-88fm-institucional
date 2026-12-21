@@ -26,7 +26,10 @@ export async function listenerAccountHandler(req,res,{baseUrl=process.env.LISTEN
     for(const key of url.searchParams.keys()){
       const value=url.searchParams.get(key);
       if(sweepstakeCatalog&&key==='state'&&url.searchParams.getAll(key).length===1&&['upcoming','open','paused','closed'].includes(value))continue;
-      if(!['page','pageSize'].includes(key)||url.searchParams.getAll(key).length!==1||!/^\d+$/.test(value)||Number(value)<1||Number(value)>(key==='page'?1000000:50)){previewStage('query-validation');return send(404);}
+      if(!['page','pageSize'].includes(key)){previewStage(key===''?'query-empty-name':'query-unsupported-name');return send(404);}
+      if(url.searchParams.getAll(key).length!==1){previewStage('query-duplicate');return send(404);}
+      if(!/^\d+$/.test(value)){previewStage('query-value');return send(404);}
+      if(Number(value)<1||Number(value)>(key==='page'?1000000:50)){previewStage('query-range');return send(404);}
     }
   }else if(url.search || (sweepstake ? req.method!=='GET'||sweepstake.length>100 : promotion ? req.method!==promotionMethod || promotion.split('/')[1].length>100 : !ACTIONS.has(action)||ACTIONS.get(action)!==req.method)){previewStage('route-validation');return send(404);}
   const upstreamAction=promotion??action;
