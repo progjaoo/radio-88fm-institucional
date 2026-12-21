@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { publicRequestCredentials } from '../preview-public-request';
 export const sweepstakeSlugSchema = z.string().max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 export const publicPathSchema = z.string().regex(/^\/sorteio-[a-z0-9]+(?:-[a-z0-9]+)*$/).max(109);
 const mediaUrl = z.string().url().refine(value => ['https:', 'http:'].includes(new URL(value).protocol));
@@ -16,7 +17,7 @@ export type SweepstakeMedia = z.infer<typeof media>;
 export const sweepstakeLabels: Record<SweepstakeState, string> = { upcoming: 'Em breve', open: 'Inscrições abertas', paused: 'Inscrições pausadas', closed: 'Inscrições encerradas' };
 export class SweepstakeRequestError extends Error { constructor(public status: number) { super('Não foi possível consultar os sorteios.'); } }
 async function get(path: string, signal?: AbortSignal) {
-  const response = await fetch('/api/listener-account/sweepstakes' + path, { signal, credentials: 'omit', cache: 'no-store', headers: { Accept: 'application/json', 'X-Listener-Client': 'web' } });
+  const response = await fetch('/api/listener-account/sweepstakes' + path, { signal, credentials: publicRequestCredentials(), cache: 'no-store', headers: { Accept: 'application/json', 'X-Listener-Client': 'web' } });
   if (!response.ok) throw new SweepstakeRequestError(response.status);
   return response.json();
 }

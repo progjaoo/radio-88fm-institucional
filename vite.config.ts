@@ -5,6 +5,9 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  define: {
+    'import.meta.env.VITE_TEAM_PREVIEW_ENABLED': JSON.stringify(process.env.TEAM_PREVIEW_ENABLED === 'true' ? 'true' : 'false'),
+  },
   server: {
     host: "::",
     port: 8080,
