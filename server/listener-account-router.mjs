@@ -6,6 +6,8 @@ export function createListenerAccountRouter({ account88 = account88Handler, lega
     if (process.env.TEAM_PREVIEW_ENABLED === 'true') {
       const url = new URL(req.url ?? '/', 'http://localhost');
       res.setHeader('X-Preview-Route-Kind', url.pathname.includes('[') ? 'template' : url.pathname.endsWith('/sweepstakes') ? 'catalog' : 'other');
+      res.setHeader('X-Preview-Url-Form', /^https?:\/\//.test(req.url ?? '') ? 'absolute' : 'relative');
+      res.setHeader('X-Preview-Canonical-Path', url.pathname + url.search === req.url ? 'true' : 'false');
       res.setHeader('X-Preview-Query-Keys', [...url.searchParams.keys()].filter(key => /^[a-zA-Z_]{1,30}$/.test(key)).slice(0,8).join(','));
     }
     // Preserve the original URL and request: each handler validates its own
