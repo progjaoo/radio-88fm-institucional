@@ -56,3 +56,12 @@ test('forwards Retry-After with a generic response for throttled login',async()=
  const {res}=await request({url:'/api/listener-account/login',method:'POST',body:{email:'synthetic@example.test',password:'synthetic only'},headers:{'content-type':'application/json'},upstream});
  assert.equal(res.status,429);assert.equal(res.headers['Retry-After'],'90');assert.doesNotMatch(res.body,/private account detail/);
 });
+test('preview diagnostics expose only bounded stage and upstream status',async()=>{
+ const previous=process.env.TEAM_PREVIEW_ENABLED;process.env.TEAM_PREVIEW_ENABLED='true';
+ try{
+  const upstream=new Response(JSON.stringify({message:'synthetic'}),{status:404});
+  const {res}=await request({url:'/api/listener-account/sweepstakes',upstream});
+  assert.equal(res.status,404);assert.equal(res.headers['X-Preview-Listener-Stage'],'upstream-response');assert.equal(res.headers['X-Preview-Upstream-Status'],'404');
+  assert.equal(res.headers['X-Preview-Upstream-URL'],undefined);assert.equal(res.headers['X-Preview-Request-Body'],undefined);
+ }finally{if(previous===undefined)delete process.env.TEAM_PREVIEW_ENABLED;else process.env.TEAM_PREVIEW_ENABLED=previous;}
+});
